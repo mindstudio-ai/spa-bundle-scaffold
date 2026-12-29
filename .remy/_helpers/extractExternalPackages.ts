@@ -1,3 +1,7 @@
+// The names go to `npm install` as arguments, so one that starts with "-" would
+// be read as an option, and a URL would be installed from wherever it points.
+const PACKAGE_NAME = /^(?:@[a-z0-9][\w.~-]*\/)?[a-z0-9][\w.~-]*$/i;
+
 // Get imported NPM packages by analyzing code
 export const extractExternalPackages = (code: string): string[] => {
   const packages = new Set<string>();
@@ -38,7 +42,7 @@ export const extractExternalPackages = (code: string): string[] => {
     let m: RegExpExecArray | null;
     while ((m = re.exec(code)) !== null) {
       const base = toBasePackage(m[1]);
-      if (base) packages.add(base);
+      if (base && PACKAGE_NAME.test(base)) packages.add(base);
     }
   };
 

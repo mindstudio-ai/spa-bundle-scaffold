@@ -1,6 +1,7 @@
 import { createServer } from 'http';
 import WebSocket, { WebSocketServer } from 'ws';
 
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,15 @@ type IncomingMessage =
   | Record<string, unknown>;
 
 const PORT = 4387;
-const WS_PATH = '/remy';
+
+// Whoever connects can install packages and so run commands here, so the path
+// starts with a token only the app's editors are given: the api passes it in
+// and adds it to the address it sends them. An older api passes none, and its
+// editors connect on the bare path. Run locally, nothing should connect, so the
+// token is random and told to nobody.
+const IS_HOSTED = !!process.env.HOT_UPDATE_DOMAIN;
+const TOKEN = process.env.HOT_UPDATE_TOKEN || (IS_HOSTED ? '' : randomUUID());
+const WS_PATH = TOKEN ? `/${TOKEN}/remy` : '/remy';
 
 // Wire filenames are /‐prefixed, relative to src/ on disk
 const EDITABLE_FILES = ['/App.tsx', '/OpenGraphCard.tsx', '/testData.ts'];
@@ -173,7 +182,7 @@ const httpServer = createServer((req, res) => {
     res.end('ok');
   } else {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end('WebSocket server is running. Connect via ' + WS_PATH);
+    res.end('WebSocket server is running.');
   }
 });
 
@@ -217,8 +226,8 @@ wss.on('connection', (ws) => {
   });
 });
 
-httpServer.listen(PORT, () => {
-  onLog(`Listening on ws://localhost:${PORT}${WS_PATH}`, 'remy');
+httpServer.listen(PORT, IS_HOSTED ? undefined : '127.0.0.1', () => {
+  onLog(`Listening on port ${PORT}`, 'remy');
 });
 
 ////////////////////////////////////////////////////////////////////////////////
